@@ -4,7 +4,7 @@ import csv
 import re
 import sys
 from pathlib import Path
-from typing import BinaryIO, Dict, List, Optional, Tuple, Union
+from typing import BinaryIO, Dict, List, Tuple, Union
 from datetime import date, datetime
 from pypdf import PdfReader
 from itertools import zip_longest
@@ -16,10 +16,9 @@ METRIC_DEFINITIONS = [
 ]
 
 
-def generate_stats(inquiries: List[Tuple[str, str]], as_of: Optional[date] = None) -> Dict[int, int]:
-   """Count inquiries per period, measured back from ``as_of`` (default: today)."""
+def generate_stats(inquiries: List[Tuple[str, str]]) -> Dict[int, int]:
    counts = {period: 0 for period in PERIODS}
-   today = as_of or date.today()
+   today = date.today()
 
    for _, inquiry_date in inquiries:
        inquiry_date = datetime.strptime(inquiry_date, "%m/%d/%Y").date()
