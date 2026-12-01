@@ -4,21 +4,22 @@ import csv
 import re
 import sys
 from pathlib import Path
-from typing import Dict, List, Tuple
+from typing import BinaryIO, Dict, List, Optional, Tuple, Union
 from datetime import date, datetime
 from pypdf import PdfReader
 from itertools import zip_longest
 
-PERIODS = (1, 3, 6, 12, 24)
+PERIODS = (1, 2, 3, 6, 12, 24)
 METRIC_DEFINITIONS = [
    f"Chex inquiries in the last {period} month{'s' if period > 1 else ''}"
    for period in PERIODS
 ]
 
 
-def generate_stats(inquiries: List[Tuple[str, str]]) -> Dict[int, int]:
+def generate_stats(inquiries: List[Tuple[str, str]], as_of: Optional[date] = None) -> Dict[int, int]:
+   """Count inquiries per period, measured back from ``as_of`` (default: today)."""
    counts = {period: 0 for period in PERIODS}
-   today = date.today()
+   today = as_of or date.today()
 
    for _, inquiry_date in inquiries:
        inquiry_date = datetime.strptime(inquiry_date, "%m/%d/%Y").date()
@@ -35,6 +36,12 @@ def generate_stats(inquiries: List[Tuple[str, str]]) -> Dict[int, int]:
        counts[period] = running
 
    return counts
+
+
+def extract_text(source: Union[str, Path, BinaryIO]) -> str:
+   """Return the text of every page of a PDF given as a path or a binary file-like object."""
+   reader = PdfReader(source)
+   return "\n".join(page.extract_text() or "" for page in reader.pages)
 
 
 def parse_inquiries(text: str) -> List[Tuple[str, str]]:
@@ -61,13 +68,12 @@ def parse_inquiries(text: str) -> List[Tuple[str, str]]:
 
 def main() -> None:
    parser = argparse.ArgumentParser(description=__doc__)
-   parser.add_argument("pdf", nargs="?", type=Path, default=Path("document-1.pdf"))
+   parser.add_argument("pdf", nargs="?", type=Path, default=Path("document.pdf"))
    parser.add_argument("csv", nargs="?", type=Path, default=Path("chexsystems_inquiries.csv"))
    args = parser.parse_args()
 
    try:
-       reader = PdfReader(args.pdf)
-       text = "\n".join(page.extract_text() or "" for page in reader.pages)
+       text = extract_text(args.pdf)
        inquiries = parse_inquiries(text)
        stats = generate_stats(inquiries)
 
